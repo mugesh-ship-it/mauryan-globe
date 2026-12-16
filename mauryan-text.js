@@ -7,6 +7,8 @@
     gsap.registerPlugin(ScrollTrigger, SplitText);
     var reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
     var q = function (s) { return [].slice.call(document.querySelectorAll(s)); };
+    /* headings start a little later (top 80% instead of 90%) so the animation plays where it can be seen */
+    var HEAD = "top 80%";
     var trig = function (el, start) { return inView(el) ? null : { trigger: el, start: "clamp(" + (start || "top 90%") + ")", once: true }; };
     /* anything already on screen at load (hero) plays straight away; ScrollTrigger only fires after the first scroll */
     var inView = function (el) { return el.getBoundingClientRect().top < window.innerHeight * 0.9; };
@@ -17,7 +19,7 @@
       SplitText.create(el, {
         type: "lines", mask: "lines", autoSplit: true, linesClass: "text-line",
         onSplit: function (self) {
-          return gsap.from(self.lines, { yPercent: 110, duration: 0.7, ease: "power4.out", stagger: 0.06, delay: 0, scrollTrigger: trig(el) });
+          return gsap.from(self.lines, { yPercent: 110, duration: 0.7, ease: "power4.out", stagger: 0.06, delay: 0, scrollTrigger: trig(el, HEAD) });
         }
       });
     });
@@ -28,7 +30,7 @@
       SplitText.create(el, {
         type: "words", autoSplit: true,
         onSplit: function (self) {
-          return gsap.from(self.words, { opacity: 0, y: 24, filter: "blur(6px)", duration: 0.6, ease: "power3.out", stagger: 0.04, delay: 0, scrollTrigger: trig(el) });
+          return gsap.from(self.words, { opacity: 0, y: 24, filter: "blur(6px)", duration: 0.6, ease: "power3.out", stagger: 0.04, delay: 0, scrollTrigger: trig(el, HEAD) });
         }
       });
     });
@@ -54,7 +56,7 @@
       line.style.cssText = "position:absolute;left:0;bottom:-.08em;height:2px;width:100%;background:#0c51ee;transform-origin:left;transform:scaleX(0)";
       el.appendChild(line);
       if (reduce) { line.style.transform = "none"; return; }
-      gsap.to(line, { scaleX: 1, duration: 0.9, delay: 0.5, ease: "power3.inOut", scrollTrigger: trig(el) });
+      gsap.to(line, { scaleX: 1, duration: 0.9, delay: 0.5, ease: "power3.inOut", scrollTrigger: trig(el, HEAD) });
     });
 
 
