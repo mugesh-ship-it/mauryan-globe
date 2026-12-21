@@ -614,15 +614,17 @@ function activate(i){
 }
 dots.forEach(d=>{const c=d.querySelector('.process_circle');if(!c||c.querySelector('[data-process-ring]'))return;
   c.insertAdjacentHTML('beforeend','<svg viewBox="0 0 60 60" aria-hidden="true" style="position:absolute;inset:-1px;width:calc(100% + 2px);height:calc(100% + 2px);transform:rotate(-90deg);pointer-events:none"><circle data-process-track cx="30" cy="30" r="26" fill="none" stroke-width="1.43"/><circle data-process-ring cx="30" cy="30" r="26" fill="none" stroke="#151515" stroke-width="1.43" stroke-dasharray="163.36" stroke-dashoffset="163.36"/></svg>');});
-function render(){
-  raf=0;
+let last=NaN;
+function render(force){
+  if(raf){cancelAnimationFrame(raf);raf=0;}
   const travel=clamp(-section.getBoundingClientRect().top/vh,0,total-.00001);
+  if(force!==true&&travel===last)return;last=travel;
   let off=0,i=0;
   for(;i<dur.length-1&&travel>=off+dur[i];i++)off+=dur[i];
   if(i!==active)activate(i);
   const p=clamp((travel-off)/(i===3?.93:dur[i]-1));
   draw[i](reduced.matches?1:p);
-  const t=i<3?clamp(travel-off-(dur[i]-1)):0;
+  const t0=i<3?clamp(travel-off-(dur[i]-1)):0,t=t0*t0*(3-2*t0);
   if(t>0&&!reduced.matches)draw[i+1](0);
   scenes.forEach((n,k)=>{
     const w=n.parentElement,d=k-(i+t),a=Math.abs(d);
@@ -633,7 +635,10 @@ function render(){
   });
   dots.forEach((d,k)=>{const r=d.querySelector('[data-process-ring]');if(r)r.style.strokeDashoffset=C*(1-(k===i?p:(k<i?1:0)));});
 }
-function schedule(){if(!raf)raf=requestAnimationFrame(render)}
+function schedule(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;render(true)})}
+/* Draw in the same frame the page moves, so the pinned scene never trails the scroll by a frame (that lag read as the right side sticking). Lenis (the site's own instance, a global let) emits 'scroll' right after it moves the page; native scroll events cover everything else. */
+let hooked=false;
+function hook(){try{if(!hooked&&typeof lenis!=='undefined'&&lenis&&typeof lenis.on==='function'){lenis.on('scroll',render);hooked=true;}}catch(e){}}
 function go(n){
   const i=Number(n)-1;if(i<0||i>3)return;
   const off=dur.slice(0,i).reduce((a,b)=>a+b,0)+(dur[i]-1)*.5*(i===3?.93:1)*0;
@@ -648,10 +653,11 @@ function go(n){
 });
 size();render();center();
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{size();center();schedule()});
-addEventListener('scroll',schedule,{passive:true});
+hook();
+addEventListener('scroll',render,{passive:true});
 addEventListener('resize',()=>{size();center();schedule()});
 stack.addEventListener('change',()=>{size();center();schedule()});
-addEventListener('load',()=>{size();center();schedule()});
+addEventListener('load',()=>{hook();size();center();schedule()});
 }
 
 }
