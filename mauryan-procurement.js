@@ -575,7 +575,8 @@ const st=document.createElement('style');st.textContent=CSS;document.head.append
 scenes.forEach((s,i)=>s.setAttribute('data-proc-scene',CARDS[i].id));
 scenes.forEach(n=>{const w=n.parentElement;if(w.querySelector('.process_frame'))return;const f=document.createElement('span');f.className='process_frame';f.setAttribute('aria-hidden','true');f.innerHTML='<i></i><b></b>';w.insertBefore(f,w.firstChild);});
 const draw=scenes.map((s,i)=>mountScene(s,CARDS[i]));
-const dur=[1.5,1.5,2,2.18],total=dur.reduce((a,b)=>a+b,0);
+/* scroll length per step, in screen heights: the last 1 of each step (not the last) is the slide to the next scene. Kept short so the pin never feels stuck; the last step ends as soon as its scene finishes drawing, so no dead scroll before the section leaves. */
+const dur=[1.3,1.3,1.55,1],total=dur.reduce((a,b)=>a+b,0);
 const reduced=matchMedia('(prefers-reduced-motion:reduce)');
 let active=-1,raf=0,vh=innerHeight,U=innerHeight;const stack=matchMedia('(max-width:991px)');
 const C=163.36281798666926;
@@ -622,7 +623,7 @@ function render(force){
   let off=0,i=0;
   for(;i<dur.length-1&&travel>=off+dur[i];i++)off+=dur[i];
   if(i!==active)activate(i);
-  const p=clamp((travel-off)/(i===3?.93:dur[i]-1));
+  const p=clamp((travel-off)/(i===3?.9:dur[i]-.55));
   draw[i](reduced.matches?1:p);
   const t0=i<3?clamp(travel-off-(dur[i]-1)):0,t=t0*t0*(3-2*t0);
   if(t>0&&!reduced.matches)draw[i+1](0);
