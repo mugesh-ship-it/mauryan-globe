@@ -9,7 +9,12 @@
     var q = function (s) { return [].slice.call(document.querySelectorAll(s)); };
     /* headings start a little later (top 80% instead of 90%) so the animation plays where it can be seen */
     var HEAD = "top 80%";
-    var trig = function (el, start) { return inView(el) ? null : { trigger: el, start: "clamp(" + (start || "top 90%") + ")", once: true }; };
+    /* sections with data-anim-repeat replay their animations every time they scroll into view, down or up */
+    var rep = function (el) { return !!(el.closest && el.closest("[data-anim-repeat]")); };
+    var trig = function (el, start) {
+      if (rep(el)) return { trigger: el, start: "top 90%", end: "bottom 10%", toggleActions: "restart reset restart reset" };
+      return inView(el) ? null : { trigger: el, start: "clamp(" + (start || "top 90%") + ")", once: true };
+    };
     /* anything already on screen at load (hero) plays straight away; ScrollTrigger only fires after the first scroll */
     var inView = function (el) { return el.getBoundingClientRect().top < window.innerHeight * 0.9; };
 
@@ -81,6 +86,14 @@
     var els = [];
     if (!reduce) {
       APPEAR.forEach(function (sel) { q(sel).forEach(function (el) { if (seen.indexOf(el) < 0) { seen.push(el); els.push(el); } }); });
+      var repEls = els.filter(rep);
+      els = els.filter(function (e) { return !rep(e); });
+      if (repEls.length) {
+        gsap.set(repEls, { opacity: 0, y: 32 });
+        var show = function (b) { gsap.to(b, { opacity: 1, y: 0, duration: 0.7, ease: "power3.out", stagger: 0.08, overwrite: true }); };
+        var hide = function (b) { gsap.set(b, { opacity: 0, y: 32, overwrite: true }); };
+        ScrollTrigger.batch(repEls, { start: "top 95%", end: "bottom 5%", interval: 0.05, batchMax: 6, onEnter: show, onEnterBack: show, onLeave: hide, onLeaveBack: hide });
+      }
       if (els.length) {
         gsap.set(els, { opacity: 0, y: 32 });
         var now = els.filter(inView);
